@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruleta Instituto Desarrollo Integral</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --cafe-oscuro: #4A3B32;
+        --dorado: #C5A065;
+        --crema: #FDFBF7;
+        --terracota: #D87D66;
+        --verde-ws: #25D366;
+    }
+
+    body {
+        font-family: 'Lato', sans-serif;
+        background-color: var(--crema);
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+    }
+
+    /* --- WIDGET PRINCIPAL --- */
+    .widget-ruleta {
+        background: white;
+        padding: 40px;
+        border-radius: 30px;
+        box-shadow: 0 20px 40px rgba(74, 59, 50, 0.15);
+        text-align: center;
+        max-width: 450px;
+        width: 90%;
+        position: relative;
+    }
+
+    .widget-ruleta h2 {
+        font-family: 'Playfair Display', serif;
+        color: var(--cafe-oscuro);
+        font-size: 28px;
+        margin-bottom: 10px;
+    }
+
+    .widget-ruleta p {
+        color: #777;
+        font-size: 14px;
+        margin-bottom: 30px;
+    }
+
+    /* --- RULETA --- */
+    .contenedor-rueda {
+        position: relative;
+        width: 320px;
+        height: 320px;
+        margin: 0 auto 30px auto;
+    }
+
+    .puntero {
+        position: absolute;
+        top: -10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 30px;
+        height: 40px;
+        background-color: var(--cafe-oscuro);
+        clip-path: polygon(50% 100%, 0 0, 100% 0);
+        z-index: 10;
+        filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+    }
+
+    .ruleta {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: 8px solid var(--cafe-oscuro);
+        position: relative;
+        overflow: hidden;
+        transition: transform 5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+        background: conic-gradient(
+            #EFEBE9 0deg 60deg,    
+            #D87D66 60deg 120deg,  /* PREMIO */
+            #EFEBE9 120deg 180deg, 
+            #D7CCC8 180deg 240deg, 
+            #EFEBE9 240deg 300deg, 
+            #D7CCC8 300deg 360deg  
+        );
+        box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+    }
+
+    .segmento {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 0;
+        height: 0;
+    }
+
+    .texto-segmento {
+        position: absolute;
+        left: -100px;
+        top: -150px;
+        width: 200px;
+        text-align: center;
+        transform-origin: 50% 150px;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--cafe-oscuro);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding-top: 25px;
+        height: 150px;
+    }
+
+    .seg-1 { transform: rotate(30deg); }
+    .seg-2 { transform: rotate(90deg); }
+    .seg-3 { transform: rotate(150deg); }
+    .seg-4 { transform: rotate(210deg); }
+    .seg-5 { transform: rotate(270deg); }
+    .seg-6 { transform: rotate(330deg); }
+
+    .texto-premio {
+        color: white;
+        font-size: 14px;
+        text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    }
+
+    .centro-ruleta {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 50px;
+        height: 50px;
+        background: white;
+        border: 4px solid var(--cafe-oscuro);
+        border-radius: 50%;
+        z-index: 5;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+    }
+
+    /* --- BOTÓN --- */
+    .btn-girar {
+        background-color: var(--dorado);
+        color: white;
+        border: none;
+        padding: 15px 40px;
+        font-size: 16px;
+        font-weight: bold;
+        border-radius: 50px;
+        cursor: pointer;
+        box-shadow: 0 5px 15px rgba(197, 160, 101, 0.4);
+        transition: transform 0.2s;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .btn-girar:hover {
+        transform: translateY(-2px);
+        background-color: #b08d55;
+    }
+
+    .btn-girar:disabled {
+        background-color: #ccc;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+
+    /* --- MODAL (POPUP) --- */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(5px);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .modal-overlay.activo {
+        display: flex;
+        opacity: 1;
+    }
+
+    .modal-content {
+        background: white;
+        padding: 40px 30px;
+        border-radius: 20px;
+        text-align: center;
+        max-width: 380px;
+        width: 85%;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+        transform: scale(0.8);
+        transition: transform 0.3s;
+        border: 2px solid var(--dorado);
+    }
+
+    .modal-overlay.activo .modal-content {
+        transform: scale(1);
+    }
+
+    .modal-icono { font-size: 40px; margin-bottom: 5px; }
+    
+    .modal-titulo {
+        font-family: 'Playfair Display', serif;
+        color: var(--cafe-oscuro);
+        font-size: 26px;
+        margin: 5px 0 15px 0;
+    }
+
+    /* Estilos de Urgencia */
+    .modal-texto {
+        font-size: 15px;
+        color: #555;
+        margin-bottom: 25px;
+        line-height: 1.5;
+    }
+
+    .premio-box {
+        background-color: #FFF8E1;
+        border: 1px dashed var(--dorado);
+        padding: 10px;
+        border-radius: 10px;
+        margin: 15px 0;
+    }
+
+    .premio-destacado {
+        color: var(--terracota);
+        font-weight: 800;
+        font-size: 18px;
+        display: block;
+    }
+
+    .urgencia-txt {
+        color: #d32f2f;
+        font-size: 12px;
+        font-weight: bold;
+        display: block;
+        margin-top: 10px;
+    }
+
+    .btn-whatsapp {
+        background-color: var(--verde-ws);
+        color: white;
+        text-decoration: none;
+        padding: 15px 25px;
+        border-radius: 50px;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        box-shadow: 0 5px 15px rgba(37, 211, 102, 0.3);
+        transition: background 0.3s, transform 0.2s;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    
+    .btn-whatsapp:hover {
+        background-color: #128C7E;
+        transform: translateY(-2px);
+    }
+
+    /* Animación de pulso para el botón */
+    @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(37, 211, 102, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
+    }
+    
+    .btn-whatsapp {
+        animation: pulse 2s infinite;
+    }
+
+    @media (max-width: 400px) {
+        .contenedor-rueda { width: 260px; height: 260px; }
+        .texto-segmento { top: -120px; font-size: 10px; }
+    }
+</style>
+</head>
+<body>
+
+    <div class="widget-ruleta">
+        <h2>Bienestar y Suerte</h2>
+        <p>Prueba tu suerte y obtén beneficios para tu salud integral.</p>
+
+        <div class="contenedor-rueda">
+            <div class="puntero"></div>
+            <div class="ruleta" id="ruleta">
+                <div class="segmento seg-1"><div class="texto-segmento"><span>Cacao<br>Ceremonial</span></div></div>
+                <div class="segmento seg-2"><div class="texto-segmento texto-premio"><span>50% OFF<br>Meditación</span></div></div>
+                <div class="segmento seg-3"><div class="texto-segmento"><span>Taller<br>Holístico</span></div></div>
+                <div class="segmento seg-4"><div class="texto-segmento"><span>Café<br>Altura</span></div></div>
+                <div class="segmento seg-5"><div class="texto-segmento"><span>Meditación<br>Individual</span></div></div>
+                <div class="segmento seg-6"><div class="texto-segmento"><span>Tascalate<br>Artesanal</span></div></div>
+            </div>
+            <div class="centro-ruleta">✨</div>
+        </div>
+
+        <button class="btn-girar" id="btnGirar" onclick="girarRuleta()">Girar Ruleta</button>
+    </div>
+
+    <div class="modal-overlay" id="modalPremio">
+        <div class="modal-content">
+            <div class="modal-icono">🎉</div>
+            <h3 class="modal-titulo">¡Felicidades!</h3>
+            
+            <div class="premio-box">
+                <span style="font-size:12px; color:#777;">Has desbloqueado:</span>
+                <span class="premio-destacado">50% DE DESCUENTO</span>
+                <span style="font-size:14px; color:var(--cafe-oscuro);">En Meditación Grupal con Cuencos</span>
+            </div>
+
+            <p class="modal-texto">
+                <span class="urgencia-txt">⚠️ OFERTA POR TIEMPO LIMITADO</span>
+                Nuestros grupos son pequeños y se llenan rápido. Asegura tu lugar con este descuento especial antes de que se agoten los cupos de la semana.
+            </p>
+
+            <a href="#" id="enlaceWhatsapp" class="btn-whatsapp" target="_blank">
+                RECLAMAR MI LUGAR AHORA 📍
+            </a>
+            <p style="font-size: 10px; color: #999; margin-top: 10px;">Se abrirá WhatsApp para validar tu premio.</p>
+        </div>
+    </div>
+
+<script>
+    // ---------------------------------------------------------
+    // ⚠️ NÚMERO CONFIGURADO ⚠️
+    const NUMERO_WHATSAPP = "5215632767625"; 
+    // ---------------------------------------------------------
+
+    function girarRuleta() {
+        const ruleta = document.getElementById('ruleta');
+        const boton = document.getElementById('btnGirar');
+        const modal = document.getElementById('modalPremio');
+        const enlaceWs = document.getElementById('enlaceWhatsapp');
+
+        // Desactivar botón para evitar doble clic
+        boton.disabled = true;
+
+        // LÓGICA DE GIRO (Trucada para caer en 50% OFF)
+        // El premio está en 90° (segmento 2). 
+        // 360 - 90 = 270 grados destino.
+        const vueltas = 360 * 6; // 6 vueltas completas
+        const destino = 270; // Cae en el premio
+        const aleatorio = Math.floor(Math.random() * 20) - 10; // Variación natural
+        
+        const gradosFinales = vueltas + destino + aleatorio;
+
+        ruleta.style.transform = `rotate(${gradosFinales}deg)`;
+
+        // Esperar 5 segundos (duración animación)
+        setTimeout(() => {
+            // Generar Mensaje de WhatsApp con Emojis y Pregunta de Ubicación
+            const mensaje = 
+                "¡Hola! 👋 Instituto de Desarrollo Integral.\n\n" +
+                "🎉 ¡Qué emoción! Acabo de ganar un *50% de DESCUENTO* en una sesión de *Meditación Grupal con Cuencos* 🥣✨ en su ruleta virtual.\n\n" +
+                "🧘‍♀️ No quiero perder esta oportunidad. ¿Me podrían indicar la *ubicación exacta* 📍 y los horarios disponibles para reclamar mi premio?\n\n" +
+                "¡Quedo atento/a! 😊";
+
+            // Crear el enlace
+            enlaceWs.href = `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
+
+            // Mostrar el Modal
+            modal.classList.add('activo');
+            boton.innerHTML = "¡Premio Listo!";
+            
+        }, 5000);
+    }
+</script>
+
+</body>
+</html>
